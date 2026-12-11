@@ -1,0 +1,11 @@
+{
+    "typeCheckingMode": "strict",
+    "venvPath": ".pixi/envs",
+    "venv": "default",
+    "extraPaths": [
+        "src",
+        "../kymotools",
+        "../kymotools/src"
+    ],
+    "verboseOutput": true
+}
