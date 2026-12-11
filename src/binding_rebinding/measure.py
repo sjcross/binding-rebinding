@@ -35,8 +35,8 @@ def measure_lifetime(track: Track, target_state:int) -> tuple[list[int],list[flo
     for peak in track.peaks.values():
         final_peak = peak
 
-        state:int = int(cast(int,peak.measures[CustomMeasures.D_STATE]))
-        position_cal:float = float(cast(float,peak.measures[CustomMeasures.POSITION_CAL]))
+        state:int = cast(int,peak.measures[CustomMeasures.D_STATE])
+        position_cal:float = cast(float,peak.measures[CustomMeasures.POSITION_CAL])
 
         # If the track isn't in the target state (event_start is None), the only way it can
         # start is with state == target_state.  Conversely, if it is already in this state, it

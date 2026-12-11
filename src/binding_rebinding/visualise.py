@@ -4,7 +4,11 @@ import kymotools.io as kio
 import matplotlib.pyplot as plt
 import numpy as np
 from kymotools.kymo import Track
+from kymotools.msd import MSDPeakMeasures
+from matplotlib.colors import ListedColormap
 from PIL.Image import Image
+
+from binding_rebinding.measure import CustomMeasures
 
 
 def show_track_overlay(tracks: dict[int, Track], image: np.ndarray):
@@ -52,3 +56,91 @@ def create_violin_plot(
     )
 
     plt.show()  # pyright: ignore[reportUnknownMemberType]
+
+
+def save_state_plot(
+    path: str,
+    image: np.ndarray,
+    track: Track,
+    calibration: tuple[float, str, float, str],
+    y_label_increment: int = 2,
+    t_label_increment: int = 5,
+):
+    cmap: ListedColormap = ListedColormap([(1, 1, 0, 1), (1, 0, 0, 1)])
+
+    im_w = image.shape[1]
+    x = range(im_w)
+    d_coeff: np.ndarray = np.empty(im_w)
+    d_coeff[:] = np.nan
+    d_state: np.ndarray = np.empty(im_w)
+    d_state[:] = np.nan
+
+    for peak in track.peaks.values():
+        d_coeff[peak.t] = peak.measures[MSDPeakMeasures.INST_D_COEFF]
+        d_state[peak.t] = peak.measures[CustomMeasures.D_STATE]
+
+    # Create axes
+    fig = plt.figure()  # pyright: ignore[reportUnknownMemberType]
+    fig.set_figwidth(12)
+    fig.set_figheight(13)
+
+    # Panel (1,1) shows trace
+    tracks: dict[int, Track] = {1: track}
+    overlay_img = kio.create_track_overlay(tracks, image, show_labels=False)
+    aspect = 1.75 * 0.18 * overlay_img.width / overlay_img.height
+    ax1 = plt.subplot2grid((3, 1), (0, 0))  # pyright: ignore[reportUnknownMemberType]
+    ax1.imshow(overlay_img, zorder=0, aspect=aspect)  # pyright: ignore[reportUnknownMemberType]
+    (plot_0_min, plot_0_max) = ax1.get_ylim()
+    ax1.imshow(  # pyright: ignore[reportUnknownMemberType]
+        [d_state, d_state],
+        alpha=0.25,
+        zorder=1,
+        extent=(0, im_w, plot_0_min, plot_0_max),
+        aspect=aspect,
+        cmap=cmap,
+    )
+    ax1.set_xticks([])  # pyright: ignore[reportUnknownMemberType]
+    ax1.set_ylabel("Position (µm)")  # pyright: ignore[reportUnknownMemberType]
+    max_y_um: int = round(
+        int(1 + (overlay_img.height * calibration[0]) / y_label_increment)
+        * y_label_increment
+    )
+
+    labels_um = np.array(range(0, max_y_um, y_label_increment))
+    ticks_px = labels_um / calibration[0]
+    ax1.set_yticks(ticks_px)  # pyright: ignore[reportUnknownMemberType]
+    ax1.set_yticklabels(labels_um)  # pyright: ignore[reportUnknownMemberType]
+
+    # Panel (2,1) shows diffusion coefficient with colour-coded background for stationary vs diffusive
+    ax2 = plt.subplot2grid((3, 1), (1, 0))  # pyright: ignore[reportUnknownMemberType]
+    ax2.plot(x, d_coeff, "black", zorder=1)  # pyright: ignore[reportUnknownMemberType]
+    (plot_min, plot_max) = ax2.get_ylim()
+    ax2.imshow(  # pyright: ignore[reportUnknownMemberType]
+        [d_state, d_state],
+        alpha=0.25,
+        zorder=0,
+        extent=(0, max(x), plot_min, plot_max),
+        cmap=cmap,
+    )
+    ax2.set_xlim(0, max(x))
+    ax2.set_xticks([])  # pyright: ignore[reportUnknownMemberType]
+    ax2.set_aspect(1.75 * 0.18 * im_w / (plot_max - plot_min))
+    ax2.set_ylabel("Diff. coeff. (µm²/s)")  # pyright: ignore[reportUnknownMemberType]
+
+    # Panel (3,1) is a colour-coded bar for when stationary and when diffusing
+    ax3 = plt.subplot2grid((3, 1), (2, 0))  # pyright: ignore[reportUnknownMemberType]
+    ax3.imshow([d_state, d_state], cmap=cmap)  # pyright: ignore[reportUnknownMemberType]
+    ax3.set_xlim(0, max(x))
+    ax3.set_yticks([])  # pyright: ignore[reportUnknownMemberType]
+    ax3.set_aspect(0.2 * 0.18 * max(x) / 2)
+    ax3.set_xlabel("Time (s)")  # pyright: ignore[reportUnknownMemberType]
+    max_t_s = int(1 + (max(x) * calibration[2]) / t_label_increment) * t_label_increment
+    labels_s = np.array(range(0, max_t_s, t_label_increment))
+    ticks_f = labels_s / calibration[2]
+    ax3.set_xticks(ticks_f)  # pyright: ignore[reportUnknownMemberType]
+    ax3.set_xticklabels(labels_s)  # pyright: ignore[reportUnknownMemberType]
+    p3 = ax1.get_position()
+    ax3.set_position((p3.x0, 0.2, p3.width, p3.height))
+
+    plt.savefig(f"{path}.png", dpi=600)  # pyright: ignore[reportUnknownMemberType]
+    plt.savefig(f"{path}.svg", dpi=600)  # pyright: ignore[reportUnknownMemberType]
