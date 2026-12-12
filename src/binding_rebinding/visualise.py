@@ -57,8 +57,7 @@ def create_violin_plot(
 
     plt.show()  # pyright: ignore[reportUnknownMemberType]
 
-
-def save_state_plot(
+def create_state_plot(
     path: str,
     image: np.ndarray,
     track: Track,
