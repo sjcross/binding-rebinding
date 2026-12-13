@@ -18,7 +18,7 @@ class TrackFilter(Enum):
     NONE = "None"
 
 
-def process(
+def detect(
     path: str,
     channel: int,
     detector: Detector,
@@ -28,7 +28,7 @@ def process(
     track_filter: TrackFilter = TrackFilter.NONE,
 ) -> dict[int, Track]:
     root_path = os.path.dirname(path) + "/"
-    root_name = os.path.basename(os.path.splitext(path)[0])
+    image_name = os.path.basename(os.path.splitext(path)[0])
 
     if not os.path.exists(f"{root_path}Overlays/"):
         os.makedirs(f"{root_path}Overlays/")
@@ -37,11 +37,8 @@ def process(
         os.makedirs(f"{root_path}Tracks/")
 
     # Loading calibration information
-    calibration_path = (
-        f"{root_path}{root_name}_parameters.csv"
-    )
     (spatial_scale, spatial_units, time_scale, time_units) = load_calibration(
-        calibration_path
+        f"{root_path}{image_name}_parameters.csv"
     )
 
     # Getting image
@@ -61,7 +58,7 @@ def process(
             ids_to_remove: list[int] = []
             for track in tracks.values():
                 if not os.path.exists(
-                    f"{root_path}Tracks/{root_name}_C{channel}_ID{track.ID}.csv"
+                    f"{root_path}Tracks/{image_name}_C{channel}_ID{track.ID}.csv"
                 ):
                     ids_to_remove.append(track.ID)
 
@@ -101,10 +98,10 @@ def process(
 
     # Saving files
     image = np.clip(image, 0, 255)
-    kio.save_overlay(tracks, image, f"{root_path}Overlays/{root_name}_C{channel}")
+    kio.save_overlay(tracks, image, f"{root_path}Overlays/{image_name}_C{channel}")
     kio.write_track_data(
         tracks,
-        f"{root_path}Tracks/{root_name}_C{channel}",
+        f"{root_path}Tracks/{image_name}_C{channel}",
         extra_columns=[MSDPeakMeasures.INST_D_COEFF],
     )
 

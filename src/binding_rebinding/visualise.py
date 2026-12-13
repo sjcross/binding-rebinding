@@ -1,4 +1,5 @@
 import os
+from typing import cast
 
 import kymotools.io as kio
 import matplotlib.pyplot as plt
@@ -8,7 +9,8 @@ from kymotools.msd import MSDPeakMeasures
 from matplotlib.colors import ListedColormap
 from PIL.Image import Image
 
-from binding_rebinding.measure import CustomMeasures
+from binding_rebinding.io import load_calibration, load_merged_kymo_track
+from binding_rebinding.measure import CustomMeasures, get_state
 
 
 def show_track_overlay(tracks: dict[int, Track], image: np.ndarray):
@@ -23,7 +25,7 @@ def create_violin_plot(
     path: str,
     violin_data: list[np.ndarray],
     interval_w: float,
-    data_interval: float,
+    d_thresh: float,
     data_labels: list[str],
 ):
     if not os.path.exists(f"{path}/Plots/"):
@@ -37,7 +39,7 @@ def create_violin_plot(
         x: int = i + 1
         ax.plot(  # pyright: ignore[reportUnknownMemberType]
             [x - interval_w, x + interval_w],
-            [np.log10(data_interval), np.log10(data_interval)],
+            [np.log10(d_thresh), np.log10(d_thresh)],
             "r-",
         )
 
@@ -57,15 +59,36 @@ def create_violin_plot(
 
     plt.show()  # pyright: ignore[reportUnknownMemberType]
 
+
 def create_state_plot(
     path: str,
-    image: np.ndarray,
-    track: Track,
-    calibration: tuple[float, str, float, str],
+    channel: int,
+    d_thresh: float,
     y_label_increment: int = 2,
     t_label_increment: int = 5,
 ):
     cmap: ListedColormap = ListedColormap([(1, 1, 0, 1), (1, 0, 0, 1)])
+
+    root_path: str = os.path.dirname(path) + "/"
+    root_path_noextension, _ = os.path.splitext(path)
+    image_name: str = os.path.basename(root_path_noextension)
+
+    if not os.path.exists(f"{root_path}States/"):
+        os.makedirs(f"{root_path}States/")
+
+    # Getting kymograph
+    image: np.ndarray = kio.read_image(path, channel)
+    image = 3 * 255 * (image - np.min(image)) / (np.max(image) - np.min(image))
+    image = image.astype(np.uint8).astype(np.float64)
+    calibration: tuple[float, str, float, str] = load_calibration(
+        f"{root_path}{image_name}_parameters.csv"
+    )
+
+    track: Track = load_merged_kymo_track(f"{root_path}/Tracks/", image_name, calibration)
+    for peak in track.peaks.values():
+        peak.measures[CustomMeasures.D_STATE] = get_state(
+            cast(float, peak.measures[MSDPeakMeasures.INST_D_COEFF]), d_thresh
+        )
 
     im_w = image.shape[1]
     x = range(im_w)
@@ -141,5 +164,5 @@ def create_state_plot(
     p3 = ax1.get_position()
     ax3.set_position((p3.x0, 0.2, p3.width, p3.height))
 
-    plt.savefig(f"{path}.png", dpi=600)  # pyright: ignore[reportUnknownMemberType]
-    plt.savefig(f"{path}.svg", dpi=600)  # pyright: ignore[reportUnknownMemberType]
+    plt.savefig(f"{root_path}States/{image_name}.png", dpi=600)  # pyright: ignore[reportUnknownMemberType]
+    plt.savefig(f"{root_path}States/{image_name}.svg", dpi=600)  # pyright: ignore[reportUnknownMemberType]
