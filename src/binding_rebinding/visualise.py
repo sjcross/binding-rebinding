@@ -84,7 +84,9 @@ def create_state_plot(
         f"{root_path}{image_name}_parameters.csv"
     )
 
-    track: Track = load_merged_kymo_track(f"{root_path}/Tracks/", image_name, calibration)
+    track: Track = load_merged_kymo_track(
+        f"{root_path}/Tracks/", image_name, calibration
+    )
     for peak in track.peaks.values():
         peak.measures[CustomMeasures.D_STATE] = get_state(
             cast(float, peak.measures[MSDPeakMeasures.INST_D_COEFF]), d_thresh
@@ -166,3 +168,23 @@ def create_state_plot(
 
     plt.savefig(f"{root_path}States/{image_name}.png", dpi=600)  # pyright: ignore[reportUnknownMemberType]
     plt.savefig(f"{root_path}States/{image_name}.svg", dpi=600)  # pyright: ignore[reportUnknownMemberType]
+
+
+def create_lifetimes_plot(
+    path: str, positions: list[float], lifetimes: list[float], target_state: int
+):
+    plt.figure()  # pyright: ignore[reportUnknownMemberType]
+    plt.plot(positions, lifetimes, ".")  # pyright: ignore[reportUnknownMemberType]
+    ax = plt.gca()
+    ax.set_xlabel("Position (µm)")  # pyright: ignore[reportUnknownMemberType]
+    ax.set_ylabel("Lifetime (s)")  # pyright: ignore[reportUnknownMemberType]
+    ax.set_xlim(0, 7)
+    ax.set_ylim(0, 120)
+
+    target_state_str = ""
+    if target_state == 1:
+        target_state_str = "static"
+    else:
+        target_state_str = "sliding"
+
+    plt.savefig(f"{path}/{target_state_str}_lifetimes.png", dpi=600)  # pyright: ignore[reportUnknownMemberType]
