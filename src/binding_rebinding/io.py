@@ -57,9 +57,13 @@ def load_all_tracks(tracks_path: str, images_path: str, images_extension: str):
         if "_ID" not in f:
             continue
 
-        track: Track | None = kio.read_track_data(
-            f"{tracks_path}{f}", extra_peak_columns={MSDPeakMeasures.INST_D_COEFF: 5}
-        )
+        try:
+            track: Track | None = kio.read_track_data(
+                f"{tracks_path}{f}", extra_peak_columns={MSDPeakMeasures.INST_D_COEFF: 5}
+            )
+        except IndexError:
+            print(f"Failed to load track for {tracks_path}{f}")
+            continue
 
         if track is None:
             continue
