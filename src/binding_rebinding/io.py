@@ -162,7 +162,7 @@ def save_lifetimes(
     else:
         target_state_str = "sliding"
 
-    with open(f"{path}{target_state_str}_events.csv", "w", newline="") as csvfile:
+    with open(f"{path}_{target_state_str}_events.csv", "w", newline="") as csvfile:
         writer = csv.writer(csvfile, delimiter=",")
         writer.writerow(
             [
