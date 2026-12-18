@@ -80,7 +80,7 @@ def create_state_plot(
     image: np.ndarray = kio.read_image(path, channel)
     image = 3 * 255 * (image - np.min(image)) / (np.max(image) - np.min(image))
     image = image.astype(np.uint8).astype(np.float64)
-    calibration: tuple[float, str, float, str] = load_calibration(
+    calibration: tuple[float, str, float, str, int, float] = load_calibration(
         f"{root_path}{image_name}_parameters.csv"
     )
 
@@ -171,14 +171,14 @@ def create_state_plot(
 
 
 def create_lifetimes_plot(
-    path: str, positions: list[float], lifetimes: list[float], target_state: int
+    path: str, positions_pc: list[float], lifetimes: list[float], target_state: int
 ):
     plt.figure()  # pyright: ignore[reportUnknownMemberType]
-    plt.plot(positions, lifetimes, ".")  # pyright: ignore[reportUnknownMemberType]
+    plt.plot(positions_pc, lifetimes, ".")  # pyright: ignore[reportUnknownMemberType]
     ax = plt.gca()
-    ax.set_xlabel("Position (µm)")  # pyright: ignore[reportUnknownMemberType]
+    ax.set_xlabel("Position (%)")  # pyright: ignore[reportUnknownMemberType]
     ax.set_ylabel("Lifetime (s)")  # pyright: ignore[reportUnknownMemberType]
-    ax.set_xlim(0, 7)
+    ax.set_xlim(0, 100)
     ax.set_ylim(0, 120)
 
     target_state_str = ""
@@ -187,4 +187,5 @@ def create_lifetimes_plot(
     else:
         target_state_str = "sliding"
 
+    ax.set_title(f"{os.path.split(path)[1]} {target_state_str}")  # pyright: ignore[reportUnknownMemberType]
     plt.savefig(f"{path}/{target_state_str}_lifetimes.png", dpi=600)  # pyright: ignore[reportUnknownMemberType]

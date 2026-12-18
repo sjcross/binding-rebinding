@@ -11,7 +11,7 @@ from kymotools.msd import MSDPeakMeasures
 from binding_rebinding.measure import CustomMeasures
 
 
-def load_calibration(path: str) -> tuple[float, str, float, str]:
+def load_calibration(path: str) -> tuple[float, str, float, str, int, float]:
     with open(path, "r") as csvfile:
         reader = csv.reader(csvfile)
         raw_calibration = [row for row in reader]
@@ -25,7 +25,10 @@ def load_calibration(path: str) -> tuple[float, str, float, str]:
     time_scale = float(calibration["line_time_seconds"])
     time_units = "s"
 
-    return (spatial_scale, spatial_units, time_scale, time_units)
+    n_timepoints: int = eval(calibration["shape"])[1]
+    size_um: float = eval(calibration["size_um"])[0]
+
+    return (spatial_scale, spatial_units, time_scale, time_units, n_timepoints, size_um)
 
 
 def load_diffusion_data(data_path: str) -> list[float]:
@@ -46,11 +49,11 @@ def load_diffusion_data(data_path: str) -> list[float]:
     return inst_d
 
 
-def load_all_tracks(tracks_path: str, images_path: str, images_extension: str):
+def load_all_tracks(tracks_path: str, images_path: str):
     track_pattern = re.compile(r"(.+)_C[0-9]+_ID[0-9]+.csv")
 
     max_id: int = 0
-    image_metadata: dict[str, tuple[int, float, float]] = {}
+    image_metadata: dict[str, tuple[int, float, float, float]] = {}
     tracks: dict[int, Track] = {}
 
     for f in os.listdir(tracks_path):
@@ -59,7 +62,7 @@ def load_all_tracks(tracks_path: str, images_path: str, images_extension: str):
 
         try:
             track: Track | None = kio.read_track_data(
-                f"{tracks_path}{f}", extra_peak_columns={MSDPeakMeasures.INST_D_COEFF: 5}
+                f"{tracks_path}/{f}", extra_peak_columns={MSDPeakMeasures.INST_D_COEFF: 5}
             )
         except IndexError:
             print(f"Failed to load track for {tracks_path}{f}")
@@ -74,19 +77,19 @@ def load_all_tracks(tracks_path: str, images_path: str, images_extension: str):
             if track_match is None:
                 continue
             image_name = track_match.group(1)
-            image = kio.read_image(f"{images_path}{image_name}.{images_extension}", 0)
 
             calibration = load_calibration(
-                f"{images_path}{image_name}_parameters.csv"
+                f"{images_path}/{image_name}_parameters.csv"
             )
 
-            image_metadata[f] = (image.shape[1], calibration[0], calibration[2])
+            image_metadata[f] = (calibration[4], calibration[0], calibration[2], calibration[5])
 
-        image_duration, spatial_scale, time_scale = image_metadata[f]
+        image_duration, spatial_scale, time_scale, size_um = image_metadata[f]
 
         track.measures[CustomMeasures.FILENAME] = f
         track.measures[CustomMeasures.IMAGE_DURATION] = image_duration
         track.measures[CustomMeasures.TIME_SCALE] = time_scale
+        track.measures[CustomMeasures.SIZE_UM] = size_um
 
         for peak in track.peaks.values():
             peak.measures[CustomMeasures.TIME] = peak.t * time_scale
@@ -102,7 +105,7 @@ def load_all_tracks(tracks_path: str, images_path: str, images_extension: str):
 
 
 def load_merged_kymo_track(
-    path: str, image_name: str, calibration: tuple[float, str, float, str]
+    path: str, image_name: str, calibration: tuple[float, str, float, str, int, float]
 ) -> Track:
     # Getting tracks
     track: Track = Track(0)
@@ -148,6 +151,7 @@ def save_lifetimes(
     filenames: list[str],
     lifetimes: list[float],
     positions: list[float],
+    positions_pc: list[float],
     events: list[tuple[int, int]],
     kymo_durations: list[float],
     kymo_calibrations: list[float],
@@ -165,6 +169,7 @@ def save_lifetimes(
                 "Filename",
                 "Lifetime (s)",
                 "Position (µm)",
+                "Position (%)",
                 "Kymo duration (frames)",
                 "Event start (frame)",
                 "Event end (frame)",
@@ -172,8 +177,8 @@ def save_lifetimes(
             ]
         )
         for row in zip(
-            filenames, lifetimes, positions, kymo_durations, events, kymo_calibrations
+            filenames, lifetimes, positions, positions_pc, kymo_durations, events, kymo_calibrations
         ):
             writer.writerow(
-                [row[0], row[1], row[2], row[3], row[4][0], row[4][1], row[5]]
+                [row[0], row[1], row[2], row[3], row[4], row[5][0], row[5][1], row[6]]
             )

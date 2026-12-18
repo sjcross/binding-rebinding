@@ -37,7 +37,7 @@ def detect(
         os.makedirs(f"{root_path}Tracks/")
 
     # Loading calibration information
-    (spatial_scale, spatial_units, time_scale, time_units) = load_calibration(
+    (spatial_scale, spatial_units, time_scale, time_units, _, _) = load_calibration(
         f"{root_path}{image_name}_parameters.csv"
     )
 

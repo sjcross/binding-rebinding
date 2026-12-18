@@ -10,6 +10,7 @@ class CustomMeasures(Enum):
     FILENAME = "Filename"
     IMAGE_DURATION = "Image duration"
     TIME_SCALE = "Time scale"
+    SIZE_UM = "Size (um)"
     TIME = "Time"
     POSITION_CAL = "Position"
     SIGMA_CAL = "Sigma"
@@ -26,10 +27,11 @@ def get_state(d: float | None, d_thresh: float) -> int:
         return 2
 
 
-def measure_all_lifetimes(tracks: dict[int, Track], target_state: int, d_thresh: float) -> tuple[list[str], list[float], list[float], list[tuple[int, int]], list[float], list[float]]:
+def measure_all_lifetimes(tracks: dict[int, Track], target_state: int, d_thresh: float) -> tuple[list[str], list[float], list[float], list[float], list[tuple[int, int]], list[float], list[float]]:
     filenames: list[str] = []
     lifetimes: list[float] = []
     positions: list[float] = []
+    positions_pc: list[float] = []
     events: list[tuple[int, int]] = []
     kymo_durations: list[float] = []
     kymo_calibrations: list[float] = []
@@ -44,6 +46,7 @@ def measure_all_lifetimes(tracks: dict[int, Track], target_state: int, d_thresh:
         curr_filename: str = str(track.measures[CustomMeasures.FILENAME])
         image_duration: int = cast(int, track.measures[CustomMeasures.IMAGE_DURATION])
         time_scale: float = cast(float, track.measures[CustomMeasures.TIME_SCALE])
+        size_um: float = cast(float, track.measures[CustomMeasures.SIZE_UM])
 
         filenames.extend([curr_filename] * len(curr_lifetimes))
         curr_kymo_durations = np.zeros(len(curr_lifetimes))
@@ -54,11 +57,12 @@ def measure_all_lifetimes(tracks: dict[int, Track], target_state: int, d_thresh:
         cal_lifetimes = [lifetime * time_scale for lifetime in curr_lifetimes]
         lifetimes.extend(cal_lifetimes)
         positions.extend(curr_positions)
+        positions_pc.extend([100*x/size_um for x in curr_positions])
         events.extend(curr_events)
         kymo_durations.extend(curr_kymo_durations)
         kymo_calibrations.extend(curr_kymo_calibrations)
 
-    return (filenames, lifetimes, positions, events, kymo_durations, kymo_calibrations)
+    return (filenames, lifetimes, positions, positions_pc, events, kymo_durations, kymo_calibrations)
 
 
 def measure_lifetime(
